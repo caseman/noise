@@ -4,6 +4,17 @@ try:
 except ImportError:
     from distutils.core import setup, Extension
 
+# Get the include path of numpy.
+try:
+    import numpy
+    include_dirs = [numpy.get_include()]
+except ImportError:
+    raise ImportError(
+        "No NumPy detected. You should do: \n" \
+        "        pip install numpy \n " \
+        "to install a numpy lib at first. If the same problem happened again, check for setup.py in line 10 to change "
+        "the include dir of numpy manually.")
+
 if sys.platform != 'win32':
     compile_args = ['-funroll-loops']
 else:
@@ -12,8 +23,8 @@ else:
 
 setup(
     name='noise',
-    version='1.2.3',
-    description='Perlin noise for Python',
+    version='2.0',
+    description='Perlin noise for Python (Remastered version)',
     long_description='''\
 Perlin noise is ubiquitous in modern CGI. Used for procedural texturing,
 animation, and enhancing realism, Perlin noise has been called the "salt" of
@@ -29,6 +40,8 @@ noise functions themselves do not, however.
 The Perlin improved noise functions can also generate fBm (fractal Brownian
 motion) noise by combining multiple octaves of Perlin noise. Shader functions
 for convenient generation of turbulent noise are also included.
+
+- 2.0   Remastered the whole library.
 
 - 1.2.3 Fixed linker bug (Gentoo), lacunarity param for snoise4
 
@@ -61,9 +74,11 @@ See CHANGES.txt for more details
     ext_modules=[
         Extension('noise._simplex', ['_simplex.c'], 
             extra_compile_args=compile_args,
+            include_dirs=include_dirs,
         ),
         Extension('noise._perlin', ['_perlin.c'],
             extra_compile_args=compile_args,
-        )
+            include_dirs=include_dirs,
+        ),
     ],
 )
