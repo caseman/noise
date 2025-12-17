@@ -64,6 +64,9 @@ See CHANGES.txt for more details
         ),
         Extension('noise._perlin', ['_perlin.c'],
             extra_compile_args=compile_args,
+        ),
+        Extension('noise._cellular', ['_cellular.c'],
+            extra_compile_args=compile_args,
         )
     ],
 )
