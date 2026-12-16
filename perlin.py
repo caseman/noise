@@ -6,6 +6,7 @@
 __version__ = '$Id: perlin.py 521 2008-12-15 03:03:52Z casey.duncan $'
 
 from math import floor, fmod, sqrt
+from operator import index
 from random import randint
 
 # 3D Gradient vectors
@@ -107,20 +108,28 @@ class BaseNoise:
 		if period is not None:
 			self.randomize(period)
 		elif permutation_table is not None:
-			self.permutation = tuple(permutation_table) * 2
-			self.period = len(permutation_table)
+			perm = tuple(permutation_table)
+			if not perm:
+				raise ValueError('permutation_table must not be empty')
+			self.permutation = perm * 2
+			self.period = len(perm)
 
 	def randomize(self, period=None):
 		"""Randomize the permutation table used by the noise functions. This
 		makes them generate a different noise pattern for the same inputs.
 		"""
-		if period is not None:
-			self.period = period
-		perm = list(range(self.period))
-		perm_right = self.period - 1
+		target_period = self.period if period is None else period
+		if isinstance(target_period, bool):
+			raise TypeError('period must be a positive integer')
+		target_period = index(target_period)
+		if target_period <= 0:
+			raise ValueError('period must be > 0')
+		perm = list(range(target_period))
+		perm_right = target_period - 1
 		for i in list(perm):
 			j = self.randint_function(0, perm_right)
 			perm[i], perm[j] = perm[j], perm[i]
+		self.period = target_period
 		self.permutation = tuple(perm) * 2
 
 

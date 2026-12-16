@@ -135,5 +135,62 @@ class SimplexTestCase(unittest.TestCase):
                 self.assertTrue(-1.0 <= n <= 1.0, (x, y, z, w, o+1, n))
 
 
+class PurePythonPerlinTestCase(unittest.TestCase):
+
+    @staticmethod
+    def _import_perlin():
+        try:
+            from noise import perlin
+        except ImportError:
+            import perlin
+        return perlin
+
+    def test_negative_or_zero_period_rejected(self):
+        perlin = self._import_perlin()
+        for bad_period in (-100, -1, 0):
+            with self.assertRaises(ValueError):
+                perlin.SimplexNoise(bad_period)
+            with self.assertRaises(ValueError):
+                perlin.TileableNoise(bad_period)
+
+    def test_randomize_invalid_period_preserves_state(self):
+        perlin = self._import_perlin()
+        gen = perlin.SimplexNoise(16)
+        orig_period = gen.period
+        orig_perm = gen.permutation
+        for bad_period in (-1, 0):
+            with self.assertRaises(ValueError):
+                gen.randomize(bad_period)
+            self.assertEqual(gen.period, orig_period)
+            self.assertEqual(gen.permutation, orig_perm)
+        for bad_period in (False, True, -1.5, 0.0, 1.5, '16'):
+            with self.assertRaises(TypeError):
+                gen.randomize(bad_period)
+            self.assertEqual(gen.period, orig_period)
+            self.assertEqual(gen.permutation, orig_perm)
+
+    def test_non_integer_and_boolean_period_rejected(self):
+        perlin = self._import_perlin()
+        for bad_period in (False, True, -1.5, 0.0, 1.5, '16'):
+            with self.assertRaises(TypeError):
+                perlin.SimplexNoise(bad_period)
+
+    def test_empty_permutation_table_rejected(self):
+        perlin = self._import_perlin()
+        for empty_table in ((), [], iter(())):
+            with self.assertRaises(ValueError):
+                perlin.SimplexNoise(permutation_table=empty_table)
+
+    def test_valid_simplex_noise(self):
+        perlin = self._import_perlin()
+        for period in (1, 16):
+            gen = perlin.SimplexNoise(period)
+            self.assertTrue(-1.0 <= gen.noise2(0, 0) <= 1.0)
+            self.assertTrue(-1.0 <= gen.noise3(0.1, 0.2, 0.3) <= 1.0)
+        gen_iter = perlin.SimplexNoise(permutation_table=iter(range(16)))
+        self.assertEqual(gen_iter.period, 16)
+        self.assertTrue(-1.0 <= gen_iter.noise2(0, 0) <= 1.0)
+
+
 if __name__ == '__main__':
     unittest.main()
